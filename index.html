@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบบัตรคิวออนไลน์ — ร้านหม่าล่าทอดไฟลุก</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- QRCode.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #0c0606;
+      --glass-surface: rgba(34, 14, 12, 0.58);
+      --glass-border: rgba(251, 191, 36, 0.22);
+      --glass-highlight: rgba(255, 255, 255, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Prompt', sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg-dark);
+      color: #fff8f1;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(220, 38, 38, 0.34), transparent 45%),
+        radial-gradient(circle at 88% 20%, rgba(245, 158, 11, 0.24), transparent 46%),
+        radial-gradient(circle at 50% 92%, rgba(153, 27, 27, 0.32), transparent 55%),
+        linear-gradient(165deg, #160908 0%, #0b0505 60%, #070303 100%);
+    }
+
+    /* เอฟเฟกต์กระจกโปร่งใส Glassmorphism */
+    .glass-panel {
+      background: var(--glass-surface);
+      backdrop-filter: blur(22px) saturate(145%);
+      -webkit-backdrop-filter: blur(22px) saturate(145%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 24px 54px rgba(0, 0, 0, 0.55), inset 0 1px 0 var(--glass-highlight);
+    }
+
+    .glass-inset {
+      background: rgba(10, 4, 4, 0.52);
+      border: 1px solid rgba(251, 191, 36, 0.16);
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .btn-primary-mala {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 52%, #b45309 100%);
+      border: 1px solid rgba(254, 215, 170, 0.45);
+      box-shadow: 0 14px 32px rgba(220, 38, 38, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      transition: transform 0.15s ease, filter 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-primary-mala:hover:not(:disabled) {
+      filter: brightness(1.08);
+      box-shadow: 0 18px 38px rgba(239, 68, 68, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .btn-primary-mala:active:not(:disabled) {
+      transform: scale(0.975);
+    }
+
+    /* การ์ดเมื่อถึงคิวลูกค้า (สีเขียวมรกตเรืองแสง) */
+    .ticket-my-turn {
+      background: linear-gradient(155deg, rgba(6, 78, 59, 0.78), rgba(4, 47, 46, 0.85)) !important;
+      border: 1.5px solid rgba(52, 211, 153, 0.85) !important;
+      box-shadow: 0 0 42px rgba(16, 185, 129, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+      animation: emeraldPulse 1.8s infinite ease-in-out;
+    }
+
+    @keyframes emeraldPulse {
+      0%, 100% { box-shadow: 0 0 26px rgba(16, 185, 129, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+      50% { box-shadow: 0 0 48px rgba(52, 211, 153, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+    }
+
+    /* รอยปรุตั๋วบัตรคิว */
+    .ticket-divider {
+      position: relative;
+      border-top: 1.5px dashed rgba(251, 191, 36, 0.32);
+    }
+    .ticket-divider::before,
+    .ticket-divider::after {
+      content: "";
+      position: absolute;
+      top: -11px;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background-color: #120707;
+      border: 1px solid rgba(251, 191, 36, 0.2);
+    }
+    .ticket-divider::before { left: -34px; }
+    .ticket-divider::after { right: -34px; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); }
+    ::-webkit-scrollbar-thumb { background: rgba(251, 191, 36, 0.3); border-radius: 999px; }
+
+    /* Print Styling สำหรับป้าย QR หน้าร้าน */
+    @media print {
+      body * { visibility: hidden !important; }
+      #qr-modal-print-area, #qr-modal-print-area * { visibility: visible !important; }
+      #qr-modal-print-area {
+        position: fixed !important;
+        inset: 0 !important;
+        background: #ffffff !important;
+        color: #111111 !important;
+        border: 3px solid #b91c1c !important;
+        box-shadow: none !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 32px !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-red-600 selection:text-white">
+
+  <!-- ========================================================================
+       MAIN CONTAINER
+       ======================================================================== -->
+  <div class="max-w-5xl mx-auto px-4 py-4 sm:py-6 flex flex-col gap-5">
+
+    <!-- HEADER BAR -->
+    <header class="glass-panel rounded-3xl px-4 py-3.5 sm:px-6 sm:py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3.5">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-red-600/40 to-amber-500/30 border border-amber-400/40 flex items-center justify-center shadow-lg shrink-0">
+          <i data-lucide="flame" class="w-7 h-7 text-amber-400"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-bold bg-gradient-to-r from-amber-100 via-amber-300 to-red-300 bg-clip-text text-transparent">
+              ร้านหม่าล่าทอดไฟลุก
+            </h1>
+            <span id="connection-badge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300">
+              <span id="connection-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+              <span id="connection-text">โหมดซิงค์ในเครื่อง (พร้อมใช้งาน)</span>
+            </span>
+          </div>
+          <p class="text-xs text-amber-100/65 mt-0.5">ระบบบัตรคิวออนไลน์อัตโนมัติ • สแกนปุ๊บได้คิวปั๊บ</p>
+        </div>
+      </div>
+
+      <!-- แถบสลับโหมด & ปุ่มเครื่องมือ (ซ่อนปุ่มสลับโหมดเมื่อเปิดด้วย ?role=customer) -->
+      <div id="header-controls" class="flex flex-wrap items-center gap-2">
+        <div id="role-switcher-group" class="inline-flex p-1 rounded-full bg-black/50 border border-amber-400/20">
+          <button type="button" id="btn-mode-customer" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-gradient-to-r from-red-600 to-red-700 text-white shadow">
+            สำหรับลูกค้า
+          </button>
+          <button type="button" id="btn-mode-owner" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all text-amber-100/75 hover:text-white">
+            สำหรับเจ้าของร้าน
+          </button>
+        </div>
+
+        <button type="button" id="btn-open-qr" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-300 transition">
+          <i data-lucide="qr-code" class="w-4 h-4"></i>
+          <span>ป้าย QR หน้าร้าน</span>
+        </button>
+
+        <button type="button" id="btn-open-settings" title="ตั้งค่าเชื่อมต่อออนไลน์ข้ามเครื่อง" class="inline-flex items-center justify-center p-2 rounded-full bg-white/5 hover:bg-white/15 border border-amber-200/20 text-amber-200/80 hover:text-amber-300 transition">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         1. มุมมองสำหรับลูกค้า (CUSTOMER VIEW)
+         ====================================================================== -->
+    <main id="view-customer" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- ฝั่งซ้าย: สถานะคิวหน้าร้าน & ปุ่มกดรับบัตรคิวทันที -->
+      <div class="lg:col-span-6 flex flex-col gap-5">
+        <!-- การ์ดแสดงคิวที่กำลังเรียกปัจจุบัน -->
+        <div class="glass-panel rounded-3xl p-5 sm:p-6">
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <span class="text-xs font-medium text-amber-200/70 uppercase tracking-wider">คิวที่กำลังเรียกตอนนี้</span>
+              <div id="cust-serving-number" class="text-5xl sm:text-6xl font-extrabold text-amber-400 tracking-tight mt-1 drop-shadow-[0_0_20px_rgba(251,191,36,0.35)]">
+                ---
+              </div>
+            </div>
+            <div class="glass-inset rounded-2xl px-4 py-3 text-right">
+              <div class="text-xs text-amber-200/65">คิวที่รออยู่</div>
+              <div id="cust-waiting-count" class="text-2xl sm:text-3xl font-bold text-white mt-0.5">
+                0 <span class="text-sm font-normal text-amber-200/70">คิว</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- การ์ดปุ่มกดรับบัตรคิวทันที -->
+        <div class="glass-panel rounded-3xl p-5 sm:p-6 flex flex-col gap-5">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300 bg-amber-500/15 border border-amber-400/25 px-3 py-1 rounded-full mb-2.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> ทอดสดใหม่ไม้ต่อไม้
+            </span>
+            <h2 class="text-xl sm:text-2xl font-bold text-white">รับบัตรคิวออนไลน์ทันที</h2>
+            <p class="text-sm text-amber-100/70 mt-1 leading-relaxed">
+              ไม่ต้องกรอกชื่อ ไม่ต้องกรอกเบอร์ กดปุ่มด้านล่างเพียงครั้งเดียวเพื่อรับหมายเลขคิวของคุณ
+            </p>
+          </div>
+
+          <button type="button" id="btn-claim-ticket" class="btn-primary-mala w-full py-5 px-6 rounded-2xl text-white font-bold text-xl sm:text-2xl flex items-center justify-center gap-3 cursor-pointer">
+            <i data-lucide="ticket" class="w-7 h-7"></i>
+            <span>กดรับบัตรคิวทันที</span>
+          </button>
+
+          <div class="flex flex-wrap gap-2 text-xs text-amber-200/75">
+            <span class="px-3 py-1 rounded-full bg-white/5 border border-white/10">🌶️ เลือกระดับความเผ็ดหน้าร้าน</span>
+            <span class="px-3 py-1 rounded-full bg-white/5 border border-white/10">🔔 แจ้งเตือนทันทีเมื่อถึงคิว</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ฝั่งขวา: บัตรคิวออนไลน์ของลูกค้า -->
+      <div class="lg:col-span-6">
+        <!-- กรณียังไม่มีบัตรคิว -->
+        <div id="cust-empty-ticket" class="glass-panel rounded-3xl p-8 text-center flex flex-col items-center justify-center min-h-[300px]">
+          <div class="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-400/25 flex items-center justify-center text-amber-400 mb-4">
+            <i data-lucide="qr-code" class="w-8 h-8"></i>
+          </div>
+          <h3 class="text-lg font-bold text-white">ยังไม่มีบัตรคิวของคุณ</h3>
+          <p class="text-sm text-amber-100/65 max-w-xs mt-1.5 leading-relaxed">
+            กดปุ่ม <strong class="text-amber-300">“กดรับบัตรคิวทันที”</strong> เพื่อรับเลขคิว ระบบจะบันทึกบัตรคิวไว้แม้ปิดหรือรีเฟรชหน้าเว็บ
+          </p>
+        </div>
+
+        <!-- กรณีได้รับบัตรคิวแล้ว -->
+        <div id="cust-active-ticket" class="glass-panel rounded-3xl p-6 sm:p-7 flex flex-col gap-5 hidden transition-all duration-300">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-amber-200/80">บัตรคิวดิจิทัลของคุณ</span>
+            <span id="cust-ticket-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 border border-amber-400/40 text-amber-300">
+              <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+              กำลังรอคิว
+            </span>
+          </div>
+
+          <!-- แบนเนอร์แจ้งเตือนเมื่อถึงคิว -->
+          <div id="cust-my-turn-alert" class="hidden rounded-2xl bg-emerald-500/25 border border-emerald-400/60 p-4 text-center">
+            <div class="text-base sm:text-lg font-bold text-emerald-200 flex items-center justify-center gap-2">
+              <i data-lucide="bell-ring" class="w-5 h-5 text-emerald-300 animate-bounce"></i>
+              <span>ถึงคิวของคุณแล้ว!</span>
+            </div>
+            <p class="text-xs sm:text-sm text-emerald-100 mt-1">กรุณามารับอาหารหน้าร้านได้เลยครับ</p>
+          </div>
+
+          <!-- ตัวเลขบัตรคิวขนาดใหญ่ -->
+          <div class="glass-inset rounded-2xl py-6 px-4 text-center">
+            <div class="text-xs text-amber-200/75 mb-1">หมายเลขคิวของคุณ</div>
+            <div id="cust-my-ticket-code" class="text-6xl sm:text-7xl font-extrabold tracking-wider bg-gradient-to-b from-white via-amber-200 to-amber-500 bg-clip-text text-transparent drop-shadow-[0_6px_18px_rgba(239,68,68,0.45)]">
+              A001
+            </div>
+            <div id="cust-my-ticket-time" class="text-xs text-amber-200/60 mt-2">ออกคิวเวลา --:-- น.</div>
+          </div>
+
+          <div class="ticket-divider"></div>
+
+          <!-- ข้อมูลคิวข้างหน้า -->
+          <div id="cust-ahead-grid" class="grid grid-cols-2 gap-3">
+            <div class="glass-inset rounded-2xl p-3.5 text-center">
+              <div class="text-xs text-amber-200/65">คิวที่รออยู่ข้างหน้า</div>
+              <div id="cust-ahead-count" class="text-2xl font-bold text-white mt-0.5">0 คิว</div>
+            </div>
+            <div class="glass-inset rounded-2xl p-3.5 text-center">
+              <div class="text-xs text-amber-200/65">คิวปัจจุบันหน้าร้าน</div>
+              <div id="cust-ticket-serving-ref" class="text-2xl font-bold text-amber-400 mt-0.5">---</div>
+            </div>
+          </div>
+
+          <!-- ปุ่มทดสอบเสียง & รับบัตรคิวใบใหม่ -->
+          <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+            <button type="button" id="btn-test-sound" class="flex-1 py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-amber-200/25 text-amber-100 text-sm font-semibold flex items-center justify-center gap-2 transition">
+              <i data-lucide="volume-2" class="w-4 h-4 text-amber-300"></i>
+              <span>ทดสอบเสียงกระดิ่ง</span>
+            </button>
+            <button type="button" id="btn-new-ticket" class="flex-1 py-3 px-4 rounded-xl bg-red-950/60 hover:bg-red-900/70 border border-red-400/35 text-red-200 text-sm font-semibold flex items-center justify-center gap-2 transition">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+              <span>รับบัตรคิวใบใหม่</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ======================================================================
+         2. มุมมองสำหรับเจ้าของร้าน (OWNER / STAFF VIEW)
+         ====================================================================== -->
+    <section id="view-owner" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- แผงควบคุมหลักฝั่งซ้าย -->
+      <div class="lg:col-span-6 glass-panel rounded-3xl p-5 sm:p-6 flex flex-col gap-5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-amber-300 font-bold text-sm">
+            <i data-lucide="chef-hat" class="w-5 h-5"></i>
+            <span>แผงควบคุมคิวหน้าร้าน</span>
+          </div>
+          <span id="owner-summary-stats" class="text-xs text-amber-200/70">ทั้งหมด 0 • เสร็จแล้ว 0</span>
+        </div>
+
+        <!-- กล่องคิวปัจจุบัน -->
+        <div class="glass-inset rounded-2xl p-5 text-center">
+          <div class="text-xs text-amber-200/70 mb-1">คิวปัจจุบันที่กำลังเรียก</div>
+          <div id="owner-serving-number" class="text-5xl sm:text-6xl font-extrabold text-amber-400 tracking-wide">
+            ---
+          </div>
+          <div id="owner-serving-hint" class="text-xs text-amber-100/70 mt-2">
+            ยังไม่มีคิวที่กำลังเรียก
+          </div>
+        </div>
+
+        <!-- ปุ่มหลัก: ทำเสร็จแล้ว / เรียกคิวถัดไป -->
+        <button type="button" id="btn-call-next" class="btn-primary-mala w-full py-4 sm:py-5 px-5 rounded-2xl text-white font-bold text-lg sm:text-xl flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed">
+          <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+          <span>ทำเสร็จแล้ว / เรียกคิวถัดไป</span>
+        </button>
+
+        <!-- ปุ่มรอง: เรียกซ้ำ & ออกคิวหน้าร้าน (+1) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" id="btn-recall" class="py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-amber-200/25 text-amber-100 font-semibold text-sm flex items-center justify-center gap-2 transition disabled:opacity-40 disabled:cursor-not-allowed">
+            <i data-lucide="bell-ring" class="w-4 h-4 text-amber-300"></i>
+            <span>เรียกซ้ำ (ส่งเสียงเตือน)</span>
+          </button>
+
+          <button type="button" id="btn-walkin-ticket" class="py-3 px-4 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 font-semibold text-sm flex items-center justify-center gap-2 transition">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-amber-300"></i>
+            <span>ออกคิวหน้าร้าน (+1)</span>
+          </button>
+        </div>
+
+        <!-- โซนรีเซ็ตเริ่มวันใหม่ -->
+        <div class="pt-3 border-t border-amber-200/15 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-amber-200/60">จัดการระบบประจำวัน</span>
+            <button type="button" id="btn-open-reset-confirm" class="px-3.5 py-2 rounded-xl bg-red-950/70 hover:bg-red-900/80 border border-red-400/35 text-red-200 text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>รีเซ็ตคิวเริ่มวันใหม่</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- รายการคิวที่กำลังรอฝั่งขวา -->
+      <div class="lg:col-span-6 glass-panel rounded-3xl p-5 sm:p-6 flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <i data-lucide="list-ordered" class="w-5 h-5 text-amber-400"></i>
+            <span>รายการคิวที่กำลังรอ</span>
+          </h2>
+          <span id="owner-waiting-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 border border-amber-400/35 text-amber-300">
+            0 คิว
+          </span>
+        </div>
+
+        <div id="owner-waiting-list" class="flex flex-col gap-2.5 max-h-[420px] overflow-y-auto pr-1">
+          <!-- เติมรายการคิวรอด้วย JS -->
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ========================================================================
+       MODAL 1: ป้าย QR CODE ตั้งหน้าร้าน
+       ======================================================================== -->
+  <div id="qr-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div id="qr-modal-print-area" class="glass-panel rounded-3xl max-w-md w-full p-6 text-center flex flex-col items-center gap-4 relative">
+      <button type="button" id="btn-close-qr" class="no-print absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-amber-200 transition">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-600/25 border border-red-400/40 text-amber-300 text-xs font-semibold">
+        <i data-lucide="flame" class="w-3.5 h-3.5"></i> สแกนรับบัตรคิวออนไลน์
+      </div>
+
+      <div>
+        <h3 class="text-2xl font-extrabold text-amber-300">ร้านหม่าล่าทอดไฟลุก</h3>
+        <p class="text-xs sm:text-sm text-amber-100/75 mt-1">สแกน QR Code เพื่อรับบัตรคิวบนมือถือ ไม่ต้องกรอกชื่อ</p>
+      </div>
+
+      <!-- กรอบ QR Code -->
+      <div class="p-4 bg-white rounded-2xl border-4 border-amber-400 shadow-xl">
+        <div id="qrcode-container" class="flex items-center justify-center"></div>
+      </div>
+
+      <p id="qr-target-url-preview" class="no-print text-[11px] text-amber-200/60 break-all max-w-xs"></p>
+
+      <div class="no-print grid grid-cols-2 gap-3 w-full pt-1">
+        <button type="button" id="btn-copy-customer-link" class="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-amber-200/25 text-amber-100 text-sm font-semibold flex items-center justify-center gap-2 transition">
+          <i data-lucide="copy" class="w-4 h-4"></i>
+          <span>คัดลอกลิงก์</span>
+        </button>
+        <button type="button" id="btn-print-qr" class="btn-primary-mala py-2.5 px-4 rounded-xl text-white text-sm font-bold flex items-center justify-center gap-2">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>สั่งพิมพ์ป้าย QR</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 2: ยืนยันการรีเซ็ตคิวเริ่มวันใหม่
+       ======================================================================== -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-sm w-full p-6 text-center flex flex-col gap-4">
+      <div class="w-12 h-12 rounded-2xl bg-red-500/20 border border-red-400/40 text-red-300 flex items-center justify-center mx-auto">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 class="text-lg font-bold text-white">ยืนยันรีเซ็ตคิวเริ่มวันใหม่?</h3>
+        <p class="text-xs sm:text-sm text-amber-100/70 mt-1">
+          คิวที่รออยู่ทั้งหมดจะถูกล้าง และระบบจะเริ่มนับบัตรคิวใหม่ตั้งแต่ <strong class="text-amber-300">A001</strong>
+        </p>
+      </div>
+      <div class="grid grid-cols-2 gap-3 pt-1">
+        <button type="button" id="btn-cancel-reset-modal" class="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-amber-100 text-sm font-semibold transition">
+          ยกเลิก
+        </button>
+        <button type="button" id="btn-confirm-reset-modal" class="py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold shadow-lg transition">
+          ยืนยันรีเซ็ต
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 3: ตั้งค่า FIREBASE สำหรับโหมดออนไลน์ข้ามเครื่อง
+       ======================================================================== -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-lg w-full p-6 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-amber-300 flex items-center gap-2">
+          <i data-lucide="cloud" class="w-5 h-5"></i>
+          <span>ตั้งค่าซิงค์ข้อมูลข้ามเครื่อง (Firebase)</span>
+        </h3>
+        <button type="button" id="btn-close-settings" class="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-amber-200">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-amber-100/75 leading-relaxed">
+        หากต้องการให้ <strong>มือถือลูกค้า</strong> และ <strong>หน้าจอร้านค้า</strong> อัปเดตคิวข้ามเครื่องแบบเรียลไทม์ ให้วางโค้ด <code class="text-amber-300">firebaseConfig</code> (รูปแบบ JSON) ด้านล่าง แล้วกดบันทึก (หากเว้นว่าง ระบบจะทำงานในโหมดซิงค์ในเครื่องอัตโนมัติ)
+      </p>
+
+      <textarea id="firebase-config-input" rows="6" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}' class="w-full rounded-2xl bg-black/60 border border-amber-400/30 p-3.5 text-xs font-mono text-amber-100 focus:outline-none focus:border-amber-400"></textarea>
+
+      <div class="flex flex-wrap justify-end gap-2.5">
+        <button type="button" id="btn-clear-firebase" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-red-200">
+          ล้างค่า (ใช้โหมดในเครื่อง)
+        </button>
+        <button type="button" id="btn-save-firebase" class="btn-primary-mala px-5 py-2.5 rounded-xl text-xs font-bold text-white">
+          บันทึกและเชื่อมต่อทันที
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-notification" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-3">
+    <div class="px-5 py-2.5 rounded-full bg-stone-950/95 border border-amber-400/50 text-amber-100 text-xs sm:text-sm font-semibold shadow-2xl flex items-center gap-2">
+      <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+      <span id="toast-message">พร้อมใช้งาน</span>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       APPLICATION LOGIC (Firebase Cloud Sync + BroadcastChannel + LocalStorage)
+       ======================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ค่าคงที่สำหรับจัดเก็บข้อมูล
+    const LOCAL_STATE_KEY = "mala_queue_realtime_state_v2";
+    const MY_TICKET_KEY = "mala_customer_ticket_id_v2";
+    const CUSTOM_FB_CONFIG_KEY = "mala_custom_firebase_config_v2";
+    const CHANNEL_NAME = "mala_queue_broadcast_v2";
+
+    // ตรวจสอบโหมดจาก URL Parameter (?role=customer)
+    const urlParams = new URLSearchParams(window.location.search);
+    const isForcedCustomerRole = urlParams.get("role") === "customer";
+
+    // สถานะเริ่มต้นของระบบคิว
+    let queueState = {
+      lastSeq: 0,
+      currentServingId: null,
+      recallNonce: 0,
+      tickets: [] // { id, code, seq, status: 'waiting'|'serving'|'done', source: 'customer'|'walkin', createdAt }
+    };
+
+    let activeViewMode = isForcedCustomerRole ? "customer" : "customer";
+    let myTicketId = null;
+    let lastAlertedServingId = null;
+    let lastRecallNonceSeen = 0;
+
+    // ตัวแปรสำหรับการเชื่อมต่อ Cloud (Firestore) หรือ Local Sync
+    let isCloudConnected = false;
+    let firestoreDocRef = null;
+    let broadcastChannel = null;
+
+    // ------------------------------------------------------------------------
+    // 1. ระบบเสียงกระดิ่งแจ้งเตือน (Web Audio API - ไม่พึ่งไฟล์เสียงภายนอก)
+    // ------------------------------------------------------------------------
+    let audioContext = null;
+
+    function playBellChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!audioContext) audioContext = new AudioCtx();
+        if (audioContext.state === "suspended") {
+          audioContext.resume().catch(() => {});
+        }
+
+        const now = audioContext.currentTime;
+        const chimes = [
+          { freq: 659.25, delay: 0, dur: 0.45, vol: 0.16 },   // โน้ต E5
+          { freq: 880.00, delay: 0.18, dur: 0.70, vol: 0.18 } // โน้ต A5
+        ];
+
+        chimes.forEach(({ freq, delay, dur, vol }) => {
+          const osc = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + delay);
+
+          gain.gain.setValueAtTime(0.0001, now + delay);
+          gain.gain.exponentialRampToValueAtTime(vol, now + delay + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
+
+          osc.connect(gain);
+          gain.connect(audioContext.destination);
+          osc.start(now + delay);
+          osc.stop(now + delay + dur + 0.03);
+        });
+      } catch (e) {
+        // ป้องกัน error หากเบราว์เซอร์ปิดเสียง
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // 2. ระบบแจ้งเตือน Toast
+    // ------------------------------------------------------------------------
+    let toastTimeout = null;
+    function showToast(text) {
+      const container = document.getElementById("toast-notification");
+      const msgEl = document.getElementById("toast-message");
+      if (!container || !msgEl) return;
+
+      msgEl.textContent = text;
+      container.classList.remove("opacity-0", "translate-y-3");
+      container.classList.add("opacity-100", "translate-y-0");
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        container.classList.remove("opacity-100", "translate-y-0");
+        container.classList.add("opacity-0", "translate-y-3");
+      }, 2500);
+    }
+
+    // ------------------------------------------------------------------------
+    // 3. การจัดการ Storage & Sync (รองรับทั้ง Firebase และ Local/BroadcastChannel)
+    // ------------------------------------------------------------------------
+    function formatCode(seq) {
+      return "A" + String(Math.max(1, Number(seq) || 1)).padStart(3, "0");
+    }
+
+    function formatTime(ts) {
+      try {
+        return new Date(ts || Date.now()).toLocaleTimeString("th-TH", {
+          hour: "2-digit",
+          minute: "2-digit"
+        }) + " น.";
+      } catch {
+        return "--:-- น.";
+      }
+    }
+
+    function loadLocalData() {
+      try {
+        myTicketId = localStorage.getItem(MY_TICKET_KEY) || null;
+        const raw = localStorage.getItem(LOCAL_STATE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          queueState = {
+            lastSeq: Number(parsed.lastSeq) || 0,
+            currentServingId: parsed.currentServingId || null,
+            recallNonce: Number(parsed.recallNonce) || 0,
+            tickets: Array.isArray(parsed.tickets) ? parsed.tickets : []
+          };
+        }
+      } catch {
+        // ใช้ค่าเริ่มต้นในหน่วยความจำหาก localStorage ถูกจำกัด
+      }
+    }
+
+    function saveMyTicket(id) {
+      myTicketId = id || null;
+      try {
+        if (id) {
+          localStorage.setItem(MY_TICKET_KEY, id);
+        } else {
+          localStorage.removeItem(MY_TICKET_KEY);
+        }
+      } catch {}
+    }
+
+    async function commitQueueState(newState) {
+      queueState = {
+        lastSeq: Number(newState.lastSeq) || 0,
+        currentServingId: newState.currentServingId || null,
+        recallNonce: Number(newState.recallNonce) || 0,
+        tickets: Array.isArray(newState.tickets) ? newState.tickets : []
+      };
+
+      // บันทึกลง localStorage เสมอเพื่อความรวดเร็วและไม่ค้าง
+      try {
+        localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(queueState));
+      } catch {}
+
+      // ส่งสัญญาณซิงค์ข้ามแท็บทันทีผ่าน BroadcastChannel
+      if (broadcastChannel) {
+        try {
+          broadcastChannel.postMessage({ type: "SYNC_STATE", payload: queueState });
+        } catch {}
+      }
+
+      // อัปเดตหน้าจอทันที
+      renderUI();
+
+      // หากเชื่อมต่อ Firebase Cloud อยู่ ให้ส่งขึ้น Firestore แบบเรียลไทม์ด้วย
+      if (isCloudConnected && firestoreDocRef) {
+        try {
+          await setDoc(firestoreDocRef, queueState);
+        } catch (err) {
+          console.warn("Cloud sync warning:", err);
+        }
+      }
+    }
+
+    function updateConnectionStatusBadge(connected, label) {
+      const badge = document.getElementById("connection-badge");
+      const dot = document.getElementById("connection-dot");
+      const text = document.getElementById("connection-text");
+      if (!badge || !dot || !text) return;
+
+      text.textContent = label;
+      if (connected) {
+        badge.className = "inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-ping";
+      } else {
+        badge.className = "inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300";
+        dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
+      }
+    }
+
+    async function initRealtimeSync() {
+      // 1. ตั้งค่า BroadcastChannel สำหรับซิงค์ข้ามแท็บทันที
+      try {
+        if ("BroadcastChannel" in window) {
+          broadcastChannel = new BroadcastChannel(CHANNEL_NAME);
+          broadcastChannel.onmessage = (event) => {
+            if (event.data?.type === "SYNC_STATE" && event.data.payload) {
+              queueState = event.data.payload;
+              renderUI();
+            }
+          };
+        }
+      } catch {}
+
+      // ฟัง storage event กรณีเปิดหลายแท็บ
+      window.addEventListener("storage", (e) => {
+        if (e.key === LOCAL_STATE_KEY && e.newValue) {
+          try {
+            queueState = JSON.parse(e.newValue);
+            renderUI();
+          } catch {}
+        }
+      });
+
+      // 2. ตรวจสอบ Firebase Config (จากสภาพแวดล้อมอัตโนมัติ หรือที่เจ้าของร้านวางไว้ในตั้งค่า)
+      let fbConfig = null;
+      try {
+        if (typeof __firebase_config !== "undefined" && __firebase_config) {
+          fbConfig = JSON.parse(__firebase_config);
+        } else {
+          const savedCustom = localStorage.getItem(CUSTOM_FB_CONFIG_KEY);
+          if (savedCustom) {
+            fbConfig = JSON.parse(savedCustom);
+            const textarea = document.getElementById("firebase-config-input");
+            if (textarea) textarea.value = savedCustom;
+          }
+        }
+      } catch {
+        fbConfig = null;
+      }
+
+      if (fbConfig && fbConfig.apiKey && fbConfig.projectId) {
+        try {
+          const app = initializeApp(fbConfig);
+          const auth = getAuth(app);
+          const db = getFirestore(app);
+
+          if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+
+          const appId = typeof __app_id !== "undefined" ? __app_id : "mala-fried-queue-default";
+          firestoreDocRef = doc(db, "artifacts", appId, "public", "data", "queue_board", "live_state");
+
+          onSnapshot(
+            firestoreDocRef,
+            (snapshot) => {
+              isCloudConnected = true;
+              updateConnectionStatusBadge(true, "ออนไลน์ข้ามเครื่อง (ซิงค์สด)");
+              if (snapshot.exists()) {
+                const remote = snapshot.data();
+                queueState = {
+                  lastSeq: Number(remote.lastSeq) || 0,
+                  currentServingId: remote.currentServingId || null,
+                  recallNonce: Number(remote.recallNonce) || 0,
+                  tickets: Array.isArray(remote.tickets) ? remote.tickets : []
+                };
+                try {
+                  localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(queueState));
+                } catch {}
+                renderUI();
+              } else {
+                setDoc(firestoreDocRef, queueState).catch(() => {});
+              }
+            },
+            (err) => {
+              console.warn("Firestore listener fallback:", err);
+              isCloudConnected = false;
+              updateConnectionStatusBadge(false, "โหมดซิงค์ในเครื่อง (พร้อมใช้งาน)");
+            }
+          );
+        } catch (err) {
+          console.warn("Firebase init fallback:", err);
+          isCloudConnected = false;
+          updateConnectionStatusBadge(false, "โหมดซิงค์ในเครื่อง (พร้อมใช้งาน)");
+        }
+      } else {
+        updateConnectionStatusBadge(false, "โหมดซิงค์ในเครื่อง (พร้อมใช้งาน)");
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // 4. ฟังก์ชันจัดการคิว (ฝั่งลูกค้า & ฝั่งเจ้าของร้าน)
+    // ------------------------------------------------------------------------
+    async function issueTicket(source = "customer") {
+      const nextSeq = queueState.lastSeq + 1;
+      const newId = "t_" + nextSeq + "_" + Math.random().toString(36).slice(2, 6);
+      const newTicket = {
+        id: newId,
+        code: formatCode(nextSeq),
+        seq: nextSeq,
+        status: "waiting",
+        source,
+        createdAt: Date.now()
+      };
+
+      const nextState = {
+        ...queueState,
+        lastSeq: nextSeq,
+        tickets: [...queueState.tickets, newTicket]
+      };
+
+      if (source === "customer") {
+        saveMyTicket(newId);
+      }
+
+      await commitQueueState(nextState);
+      playBellChime();
+      showToast(`ออกบัตรคิวหมายเลข ${newTicket.code} เรียบร้อยแล้ว`);
+    }
+
+    async function callNextQueue() {
+      const updatedTickets = queueState.tickets.map((t) =>
+        t.id === queueState.currentServingId && t.status === "serving"
+          ? { ...t, status: "done" }
+          : { ...t }
+      );
+
+      const waitingList = updatedTickets
+        .filter((t) => t.status === "waiting")
+        .sort((a, b) => a.seq - b.seq);
+
+      if (waitingList.length > 0) {
+        const nextTicket = waitingList[0];
+        nextTicket.status = "serving";
+        await commitQueueState({
+          ...queueState,
+          currentServingId: nextTicket.id,
+          recallNonce: (queueState.recallNonce || 0) + 1,
+          tickets: updatedTickets
+        });
+        playBellChime();
+        showToast(`กำลังเรียกคิว ${nextTicket.code}`);
+      } else {
+        await commitQueueState({
+          ...queueState,
+          currentServingId: null,
+          tickets: updatedTickets
+        });
+        showToast("เคลียร์คิวปัจจุบันเรียบร้อย (ไม่มีคิวรอถัดไป)");
+      }
+    }
+
+    async function callSpecificQueue(ticketId) {
+      const target = queueState.tickets.find((t) => t.id === ticketId && t.status === "waiting");
+      if (!target) return;
+
+      const updatedTickets = queueState.tickets.map((t) => {
+        if (t.id === queueState.currentServingId && t.status === "serving") {
+          return { ...t, status: "done" };
+        }
+        if (t.id === ticketId) {
+          return { ...t, status: "serving" };
+        }
+        return { ...t };
+      });
+
+      await commitQueueState({
+        ...queueState,
+        currentServingId: target.id,
+        recallNonce: (queueState.recallNonce || 0) + 1,
+        tickets: updatedTickets
+      });
+      playBellChime();
+      showToast(`เรียกคิว ${target.code} ทันที`);
+    }
+
+    async function cancelSpecificQueue(ticketId) {
+      const target = queueState.tickets.find((t) => t.id === ticketId);
+      if (!target) return;
+
+      const filtered = queueState.tickets.filter((t) => t.id !== ticketId);
+      const nextServing = queueState.currentServingId === ticketId ? null : queueState.currentServingId;
+
+      await commitQueueState({
+        ...queueState,
+        currentServingId: nextServing,
+        tickets: filtered
+      });
+      showToast(`ยกเลิกคิว ${target.code} แล้ว`);
+    }
+
+    async function recallCurrentQueue() {
+      const serving = queueState.tickets.find(
+        (t) => t.id === queueState.currentServingId && t.status === "serving"
+      );
+      if (!serving) {
+        showToast("ยังไม่มีคิวที่กำลังเรียกอยู่");
+        return;
+      }
+
+      await commitQueueState({
+        ...queueState,
+        recallNonce: (queueState.recallNonce || 0) + 1
+      });
+      playBellChime();
+      showToast(`เรียกซ้ำหมายเลข ${serving.code}`);
+    }
+
+    async function resetAllQueues() {
+      saveMyTicket(null);
+      lastAlertedServingId = null;
+      await commitQueueState({
+        lastSeq: 0,
+        currentServingId: null,
+        recallNonce: 0,
+        tickets: []
+      });
+      showToast("รีเซ็ตระบบคิวเริ่มวันใหม่เรียบร้อย");
+    }
+
+    // ------------------------------------------------------------------------
+    // 5. การแสดงผล UI ทั้งหมด (Render)
+    // ------------------------------------------------------------------------
+    function renderUI() {
+      const waitingTickets = queueState.tickets
+        .filter((t) => t.status === "waiting")
+        .sort((a, b) => a.seq - b.seq);
+
+      const doneTickets = queueState.tickets.filter((t) => t.status === "done");
+
+      const servingTicket =
+        queueState.tickets.find((t) => t.id === queueState.currentServingId && t.status === "serving") ||
+        queueState.tickets.find((t) => t.status === "serving") ||
+        null;
+
+      const servingCode = servingTicket ? servingTicket.code : "---";
+
+      // อัปเดตฝั่งลูกค้า
+      document.getElementById("cust-serving-number").textContent = servingCode;
+      document.getElementById("cust-waiting-count").innerHTML = `${waitingTickets.length} <span class="text-sm font-normal text-amber-200/70">คิว</span>`;
+
+      const emptyCard = document.getElementById("cust-empty-ticket");
+      const activeCard = document.getElementById("cust-active-ticket");
+      const myTicket = myTicketId ? queueState.tickets.find((t) => t.id === myTicketId) : null;
+
+      if (!myTicket) {
+        emptyCard.classList.remove("hidden");
+        activeCard.classList.add("hidden");
+      } else {
+        emptyCard.classList.add("hidden");
+        activeCard.classList.remove("hidden");
+
+        document.getElementById("cust-my-ticket-code").textContent = myTicket.code;
+        document.getElementById("cust-my-ticket-time").textContent = `ออกคิวเวลา ${formatTime(myTicket.createdAt)}`;
+        document.getElementById("cust-ticket-serving-ref").textContent = servingCode;
+
+        const statusBadge = document.getElementById("cust-ticket-status-badge");
+        const turnAlert = document.getElementById("cust-my-turn-alert");
+        const aheadGrid = document.getElementById("cust-ahead-grid");
+
+        activeCard.classList.remove("ticket-my-turn");
+
+        if (myTicket.status === "serving") {
+          activeCard.classList.add("ticket-my-turn");
+          statusBadge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/30 border border-emerald-300 text-emerald-200";
+          statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-300 animate-ping"></span> ถึงคิวคุณแล้ว!`;
+          turnAlert.classList.remove("hidden");
+          aheadGrid.classList.add("hidden");
+
+          // เล่นเสียงกระดิ่งแจ้งเตือนลูกค้าอัตโนมัติเมื่อถึงคิวหรือมีการกดเรียกซ้ำ
+          if (
+            lastAlertedServingId !== myTicket.id ||
+            lastRecallNonceSeen !== queueState.recallNonce
+          ) {
+            lastAlertedServingId = myTicket.id;
+            lastRecallNonceSeen = queueState.recallNonce;
+            playBellChime();
+          }
+        } else if (myTicket.status === "done") {
+          statusBadge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/10 border border-white/20 text-amber-100/75";
+          statusBadge.textContent = "รับอาหารเสร็จสิ้นแล้ว";
+          turnAlert.classList.add("hidden");
+          aheadGrid.classList.add("hidden");
+        } else {
+          statusBadge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 border border-amber-400/40 text-amber-300";
+          statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> กำลังรอคิว`;
+          turnAlert.classList.add("hidden");
+          aheadGrid.classList.remove("hidden");
+
+          const aheadCount = waitingTickets.filter((t) => t.seq < myTicket.seq).length;
+          document.getElementById("cust-ahead-count").textContent = `${aheadCount} คิว`;
+        }
+      }
+
+      // อัปเดตฝั่งเจ้าของร้าน
+      document.getElementById("owner-serving-number").textContent = servingCode;
+      document.getElementById("owner-summary-stats").textContent = `ทั้งหมด ${queueState.lastSeq} • เสร็จแล้ว ${doneTickets.length}`;
+      document.getElementById("owner-waiting-badge").textContent = `${waitingTickets.length} คิว`;
+
+      const hintEl = document.getElementById("owner-serving-hint");
+      if (servingTicket) {
+        hintEl.textContent = `กำลังเสิร์ฟคิว ${servingTicket.code} (กดปุ่มแดงด้านล่างเมื่อทำเสร็จ)`;
+      } else if (waitingTickets.length > 0) {
+        hintEl.textContent = `คิวถัดไปที่รอเรียกคือ ${waitingTickets[0].code}`;
+      } else {
+        hintEl.textContent = "ยังไม่มีคิวที่กำลังเรียกหรือรออยู่";
+      }
+
+      const btnCallNext = document.getElementById("btn-call-next");
+      const btnRecall = document.getElementById("btn-recall");
+      btnCallNext.disabled = !servingTicket && waitingTickets.length === 0;
+      btnRecall.disabled = !servingTicket;
+
+      // วาดรายการคิวที่กำลังรอ
+      const listEl = document.getElementById("owner-waiting-list");
+      if (waitingTickets.length === 0) {
+        listEl.innerHTML = `
+          <div class="glass-inset rounded-2xl p-6 text-center text-xs sm:text-sm text-amber-200/60">
+            ยังไม่มีคิวที่รออยู่ในขณะนี้<br/>สามารถกดปุ่ม <strong class="text-amber-300">“ออกคิวหน้าร้าน (+1)”</strong> หรือให้ลูกค้าสแกน QR ได้เลย
+          </div>
+        `;
+      } else {
+        listEl.innerHTML = waitingTickets
+          .map((t, index) => {
+            const isNext = index === 0;
+            const sourceBadge =
+              t.source === "walkin"
+                ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-red-500/20 border border-red-400/35 text-red-200">หน้าร้าน</span>`
+                : `<span class="text-[11px] px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-amber-100/80">มือถือ</span>`;
+
+            const nextBadge = isNext
+              ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-400/25 border border-amber-400/50 text-amber-300">คิวถัดไป</span>`
+              : `<span class="text-[11px] text-amber-200/55">รออีก ${index} คิว</span>`;
+
+            return `
+              <div class="glass-inset rounded-2xl px-3.5 py-3 flex items-center justify-between gap-2 ${isNext ? "border-amber-400/50 bg-amber-500/10" : ""}">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                  <span class="text-lg font-extrabold text-white">${t.code}</span>
+                  ${sourceBadge}
+                  ${nextBadge}
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-action="call-specific" data-id="${t.id}" class="px-2.5 py-1.5 rounded-xl bg-emerald-600/30 hover:bg-emerald-500/45 border border-emerald-400/40 text-emerald-200 text-xs font-semibold transition">
+                    เรียกคิวนี้
+                  </button>
+                  <button type="button" data-action="cancel-specific" data-id="${t.id}" title="ยกเลิกคิวนี้" class="p-1.5 rounded-xl bg-red-950/60 hover:bg-red-800/70 border border-red-400/30 text-red-200 transition">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // 6. การสลับโหมด & ป้าย QR Code หน้าร้าน
+    // ------------------------------------------------------------------------
+    function switchViewMode(mode) {
+      if (isForcedCustomerRole) mode = "customer";
+      activeViewMode = mode;
+
+      const viewCustomer = document.getElementById("view-customer");
+      const viewOwner = document.getElementById("view-owner");
+      const btnCust = document.getElementById("btn-mode-customer");
+      const btnOwner = document.getElementById("btn-mode-owner");
+
+      if (mode === "owner") {
+        viewCustomer.classList.add("hidden");
+        viewOwner.classList.remove("hidden");
+        btnOwner.className = "px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-gradient-to-r from-red-600 to-red-700 text-white shadow";
+        btnCust.className = "px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all text-amber-100/75 hover:text-white";
+      } else {
+        viewOwner.classList.add("hidden");
+        viewCustomer.classList.remove("hidden");
+        btnCust.className = "px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-gradient-to-r from-red-600 to-red-700 text-white shadow";
+        btnOwner.className = "px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all text-amber-100/75 hover:text-white";
+      }
+    }
+
+    function getCustomerScanUrl() {
+      const url = new URL(window.location.href);
+      url.searchParams.set("role", "customer");
+      return url.toString();
+    }
+
+    function openQrPosterModal() {
+      const modal = document.getElementById("qr-modal");
+      const container = document.getElementById("qrcode-container");
+      const urlPreview = document.getElementById("qr-target-url-preview");
+      const customerUrl = getCustomerScanUrl();
+
+      container.innerHTML = "";
+      urlPreview.textContent = customerUrl;
+
+      if (window.QRCode) {
+        new window.QRCode(container, {
+          text: customerUrl,
+          width: 190,
+          height: 190,
+          colorDark: "#140707",
+          colorLight: "#ffffff",
+          correctLevel: window.QRCode.CorrectLevel.M
+        });
+      } else {
+        container.innerHTML = `<div class="p-4 text-xs text-black font-semibold">ลิงก์ลูกค้า:<br/>${customerUrl}</div>`;
+      }
+
+      modal.classList.remove("hidden");
+    }
+
+    function copyTextFallback(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast("คัดลอกลิงก์สำหรับลูกค้าเรียบร้อยแล้ว"))
+          .catch(() => execCopy(text));
+      } else {
+        execCopy(text);
+      }
+    }
+
+    function execCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast("คัดลอกลิงก์สำหรับลูกค้าเรียบร้อยแล้ว");
+    }
+
+    // ------------------------------------------------------------------------
+    // 7. เชื่อม Event Listeners ทั้งหมด
+    // ------------------------------------------------------------------------
+    function setupEventListeners() {
+      // ซ่อนแถบสลับโหมดเจ้าของร้านหากสแกนเข้ามาจาก QR (?role=customer)
+      if (isForcedCustomerRole) {
+        const switcher = document.getElementById("role-switcher-group");
+        const qrBtn = document.getElementById("btn-open-qr");
+        const settingsBtn = document.getElementById("btn-open-settings");
+        if (switcher) switcher.classList.add("hidden");
+        if (qrBtn) qrBtn.classList.add("hidden");
+        if (settingsBtn) settingsBtn.classList.add("hidden");
+      }
+
+      document.getElementById("btn-mode-customer").addEventListener("click", () => switchViewMode("customer"));
+      document.getElementById("btn-mode-owner").addEventListener("click", () => switchViewMode("owner"));
+
+      // ปุ่มฝั่งลูกค้า
+      document.getElementById("btn-claim-ticket").addEventListener("click", () => issueTicket("customer"));
+      document.getElementById("btn-test-sound").addEventListener("click", () => {
+        playBellChime();
+        showToast("ทดสอบเสียงกระดิ่งแจ้งเตือนแล้ว");
+      });
+      document.getElementById("btn-new-ticket").addEventListener("click", () => issueTicket("customer"));
+
+      // ปุ่มฝั่งเจ้าของร้าน
+      document.getElementById("btn-call-next").addEventListener("click", callNextQueue);
+      document.getElementById("btn-recall").addEventListener("click", recallCurrentQueue);
+      document.getElementById("btn-walkin-ticket").addEventListener("click", () => issueTicket("walkin"));
+
+      // Event Delegation สำหรับรายการคิวรอ (เรียกข้ามคิว / ยกเลิกคิว)
+      document.getElementById("owner-waiting-list").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        const action = btn.getAttribute("data-action");
+        const id = btn.getAttribute("data-id");
+        if (action === "call-specific") callSpecificQueue(id);
+        if (action === "cancel-specific") cancelSpecificQueue(id);
+      });
+
+      // QR Modal
+      document.getElementById("btn-open-qr").addEventListener("click", openQrPosterModal);
+      document.getElementById("btn-close-qr").addEventListener("click", () => {
+        document.getElementById("qr-modal").classList.add("hidden");
+      });
+      document.getElementById("btn-copy-customer-link").addEventListener("click", () => {
+        copyTextFallback(getCustomerScanUrl());
+      });
+      document.getElementById("btn-print-qr").addEventListener("click", () => window.print());
+
+      // Reset Modal
+      document.getElementById("btn-open-reset-confirm").addEventListener("click", () => {
+        document.getElementById("reset-modal").classList.remove("hidden");
+      });
+      document.getElementById("btn-cancel-reset-modal").addEventListener("click", () => {
+        document.getElementById("reset-modal").classList.add("hidden");
+      });
+      document.getElementById("btn-confirm-reset-modal").addEventListener("click", async () => {
+        document.getElementById("reset-modal").classList.add("hidden");
+        await resetAllQueues();
+      });
+
+      // Firebase Settings Modal
+      document.getElementById("btn-open-settings").addEventListener("click", () => {
+        document.getElementById("settings-modal").classList.remove("hidden");
+      });
+      document.getElementById("btn-close-settings").addEventListener("click", () => {
+        document.getElementById("settings-modal").classList.add("hidden");
+      });
+      document.getElementById("btn-save-firebase").addEventListener("click", () => {
+        const raw = document.getElementById("firebase-config-input").value.trim();
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed.apiKey || !parsed.projectId) {
+            showToast("รูปแบบ Firebase Config ไม่ครบถ้วน");
+            return;
+          }
+          localStorage.setItem(CUSTOM_FB_CONFIG_KEY, JSON.stringify(parsed));
+          document.getElementById("settings-modal").classList.add("hidden");
+          showToast("บันทึกการตั้งค่าแล้ว กำลังเชื่อมต่อ...");
+          initRealtimeSync();
+        } catch {
+          showToast("กรุณาวางข้อมูล JSON ที่ถูกต้อง");
+        }
+      });
+      document.getElementById("btn-clear-firebase").addEventListener("click", () => {
+        localStorage.removeItem(CUSTOM_FB_CONFIG_KEY);
+        document.getElementById("firebase-config-input").value = "";
+        isCloudConnected = false;
+        firestoreDocRef = null;
+        updateConnectionStatusBadge(false, "โหมดซิงค์ในเครื่อง (พร้อมใช้งาน)");
+        document.getElementById("settings-modal").classList.add("hidden");
+        showToast("เปลี่ยนกลับเป็นโหมดซิงค์ในเครื่องแล้ว");
+      });
+    }
+
+    // เริ่มต้นการทำงานทันที
+    loadLocalData();
+    setupEventListeners();
+    switchViewMode(activeViewMode);
+    renderUI();
+    initRealtimeSync();
+  </script>
+</body>
+</html>
